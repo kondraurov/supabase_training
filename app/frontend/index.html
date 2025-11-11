@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Контактная форма</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <style>
+    :root {
+      --bg: #0f1216;
+      --card: #151a20;
+      --text: #e6ebf0;
+      --muted: #9aa7b2;
+      --accent: #6ea8fe;
+      --accent-2: #4cc9f0;
+      --error: #ff6b6b;
+      --ok: #69db7c;
+      --border: #263042;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+      background: radial-gradient(1200px 800px at 10% -20%, rgba(110,168,254,.12), transparent),
+                  radial-gradient(1000px 700px at 110% 10%, rgba(76,201,240,.10), transparent),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.00)),
+                  var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .title {
+      margin: 0 0 8px;
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+    .field { display: grid; gap: 6px; margin-bottom: 14px; }
+    label { font-size: 13px; color: var(--muted); }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0f141a;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus {
+      border-color: color-mix(in oklab, var(--accent) 60%, white 0%);
+      box-shadow: 0 0 0 4px rgba(110,168,254,.12);
+    }
+    .actions { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+    button {
+      appearance: none;
+      border: 0;
+      padding: 12px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0a0f14;
+      font-weight: 700;
+      letter-spacing: .2px;
+      transition: transform .06s ease, filter .15s ease;
+    }
+    button:disabled { filter: grayscale(.2) brightness(.9); cursor: not-allowed; }
+    button:active { transform: translateY(1px); }
+    .msg { font-size: 13px; }
+    .error { color: var(--error); }
+    .success { color: var(--ok); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 2px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 class="title">Оставьте контакты</h2>
+    <p class="subtitle">Данные будут отправлены на ваш FastAPI.</p>
+
+    <form id="contactForm" novalidate>
+      <div class="row">
+        <div class="field">
+          <label for="lastName">Фамилия</label>
+          <input id="lastName" name="lastName" type="text" placeholder="Иванов" required />
+          <div class="hint" id="lastNameHint"></div>
+        </div>
+        <div class="field">
+          <label for="firstName">Имя</label>
+          <input id="firstName" name="firstName" type="text" placeholder="Иван" required />
+          <div class="hint" id="firstNameHint"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="email">Почта</label>
+        <input id="email" name="email" type="email" placeholder="name@example.com" required />
+        <div class="hint" id="emailHint"></div>
+      </div>
+      <div class="actions">
+        <button type="submit" id="submitBtn">Отправить</button>
+        <span class="msg" id="formMsg"></span>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8000";
+
+    const form = document.getElementById("contactForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const formMsg = document.getElementById("formMsg");
+
+    const lastNameInput = document.getElementById("lastName");
+    const firstNameInput = document.getElementById("firstName");
+    const emailInput = document.getElementById("email");
+
+    const lastNameHint = document.getElementById("lastNameHint");
+    const firstNameHint = document.getElementById("firstNameHint");
+    const emailHint = document.getElementById("emailHint");
+
+    function setHint(el, msg, isError = true) {
+      el.textContent = msg || "";
+      el.style.color = isError ? "var(--error)" : "var(--muted)";
+    }
+
+    function validate() {
+      let ok = true;
+
+      const lastName = lastNameInput.value.trim();
+      const firstName = firstNameInput.value.trim();
+      const email = emailInput.value.trim();
+
+      if (!lastName) { setHint(lastNameHint, "Укажите фамилию"); ok = false; } else { setHint(lastNameHint, ""); }
+      if (!firstName) { setHint(firstNameHint, "Укажите имя"); ok = false; } else { setHint(firstNameHint, ""); }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email) { setHint(emailHint, "Укажите почту"); ok = false; }
+      else if (!emailRegex.test(email)) { setHint(emailHint, "Неверный формат почты"); ok = false; }
+      else { setHint(emailHint, ""); }
+
+      return { ok, data: { last_name: lastName, first_name: firstName, email } };
+    }
+
+    async function sendToBackend(data) {
+      const res = await fetch(`${API_BASE}/api/contacts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        if (res.status === 409) {
+          throw new Error("Такой email уже существует");
+        }
+        throw new Error("Ошибка сервера");
+      }
+      return await res.json();
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formMsg.textContent = "";
+      formMsg.className = "msg";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Отправка...";
+
+      try {
+        const { ok, data } = validate();
+        if (!ok) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Отправить";
+          return;
+        }
+
+        await sendToBackend(data);
+
+        formMsg.textContent = "Сохранено!";
+        formMsg.className = "msg success";
+        form.reset();
+      } catch (err) {
+        console.error(err);
+        formMsg.textContent = err.message || "Ошибка сохранения. Попробуйте позже.";
+        formMsg.className = "msg error";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Отправить";
+      }
+    });
+  </script>
+</body>
+</html>
